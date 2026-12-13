@@ -1,0 +1,16 @@
+Executed verification
+=====================
+Python unittest: 9 tests passed.
+Pipeline: 16/16 data and metric checks passed (see validation.json).
+Docker Compose configuration: docker compose config --quiet passed.
+Browser: all five tabs opened; chart counts 2,3,3,5,5.
+Browser: retention fixed-age churn selector switched to D7 successfully.
+Browser: no JavaScript errors; no NaN chart values.
+
+Limitations
+===========
+Docker image/container execution was not tested locally: Docker Desktop engine is not running.
+GitHub upload was attempted but denied (HTTP 403): current Git account Renata-2005
+does not have write access to els108/AnalyticsGame. Local Git repository is ready.
+GitHub Actions has been configured but has not run because no push succeeded.
+All data are synthetic; this project makes no claims about real game performance.

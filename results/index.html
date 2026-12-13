@@ -18,7 +18,7 @@ const tabs=['Обзор','Аудитория','Удержание','Вовлеч
 const num=(v,d=0)=>v==null?'—':Number(v).toLocaleString('ru-RU',{maximumFractionDigits:d});
 const pct=v=>v==null?'—':num(v*100,1)+'%';const money=v=>v==null?'—':'$'+num(v,2);
 function addDays(s,n){const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
-const last=D.daily.at(-1).dt;$('from').value=D.daily[Math.max(0,D.daily.length-30)].dt;$('to').value=last;
+const last=D.daily.at(-1).dt;$('from').value=D.daily[Math.max(0,D.daily.length-60)].dt;$('to').value=last;
 for(const id of ['from','to']){$(id).min=D.daily[0].dt;$(id).max=last;$(id).onchange=render}
 $('status').textContent='● '+Object.values(D.checks).filter(Boolean).length+'/'+Object.keys(D.checks).length+' CHECKS PASSED';
 $('footer').textContent='SEED '+D.meta.seed+' / SNAPSHOT < '+D.meta.cutoff+' UTC';
@@ -82,13 +82,12 @@ function render(){
  }
  html+='<p class="explain">Синтетические данные для учебного задания. Даты фильтруют графики и строки когорт; retention и LTV используют полную историю наблюдений до '+D.meta.cutoff+' UTC. Показатели WAU/MAU включают историю до начала выбранного периода.</p>';
  $('content').innerHTML=html;
- if(active===2){$('churnN').onchange=()=>drawChurn(dates);drawChurn(dates)}
+ if(active===2){const dates=[...new Set(D.retention.filter(x=>x.cohort>=from&&x.cohort<=to).map(x=>x.cohort))];$('churnN').onchange=()=>drawChurn(dates);drawChurn(dates)}
 }
 function retentionCurves(dates){const cs=dates.filter(c=>addDays(c,30)<=last).slice(0,3);if(!cs.length)return '<div class="empty">Для полных кривых выберите более ранние когорты</div>';const rows=Array.from({length:31},(_,n)=>({n,...Object.fromEntries(cs.map((c,i)=>['c'+i,D.retention.find(x=>x.cohort===c&&x.n===n)?.classic_retention]))}));return line(rows,cs.map((c,i)=>({key:'c'+i,name:c})),{x:'n',percent:true})}
-function drawChurn(dates){const n=+$('churnN').value;const rows=dates.filter(c=>addDays(c,30)<=last).map(c=>{const denom=D.retention.find(x=>x.cohort===c&&x.n===n);const after=D.retention.find(x=>x.cohort===c&&x.n===31);return {dt:c,churn:1-denom.rolling_retention}});
- // Reconstruct a fixed D30 observation endpoint from user-day aggregates exported below.
- for(const r of rows){const fixed=D.fixed_churn?.find(v=>v.cohort===r.dt&&v.n===n);r.churn=fixed?.churn??null}
+function drawChurn(dates){const n=+$('churnN').value;const rows=dates.filter(c=>addDays(c,30)<=last).map(c=>({dt:c,churn:D.fixed_churn.find(v=>v.cohort===c&&v.n===n)?.churn??null}));
  $('churnChart').innerHTML=line(rows,[{key:'churn',name:`Churn D${n}, окно до D30`}],{percent:true})}
 $('download').onclick=()=>{const rows=D.daily.filter(r=>r.dt>=$('from').value&&r.dt<=$('to').value);if(!rows.length)return;const keys=Object.keys(rows[0]);const csv='\ufeff'+keys.join(',')+'\r\n'+rows.map(r=>keys.map(k=>r[k]??'').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='daily_metrics.csv';a.click();URL.revokeObjectURL(url)};
 render();
 </script></body></html>
+
