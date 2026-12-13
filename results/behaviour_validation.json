@@ -1,0 +1,63 @@
+{
+  "model": "behaviour-v2",
+  "weighted_classic_retention": {
+    "1": 0.4060913191101201,
+    "3": 0.2729893044274935,
+    "7": 0.1779444893101543,
+    "14": 0.10417370162760857,
+    "30": 0.055986016540137226
+  },
+  "daily_engagement_ranges": {
+    "sessions_per_dau": {
+      "min": 1.3518550179517865,
+      "max": 1.4047954866008463,
+      "distinct_days": 120
+    },
+    "avg_session_length_sec": {
+      "min": 2039.379518072289,
+      "max": 2363.426982538094,
+      "distinct_days": 120
+    },
+    "playtime_per_dau_sec": {
+      "min": 2814.5741293532337,
+      "max": 3273.785144566301,
+      "distinct_days": 120
+    },
+    "matches_per_dau": {
+      "min": 1.4513399153737658,
+      "max": 1.9303355476068813,
+      "distinct_days": 120
+    }
+  },
+  "player_day_distributions": {
+    "sessions_cnt": {
+      "1": 379500,
+      "2": 135949,
+      "3": 34061
+    },
+    "matches_cnt": {
+      "0": 191964,
+      "1": 128078,
+      "2": 80419,
+      "3": 51622,
+      "4": 34270,
+      "5": 40683,
+      "6": 10106,
+      "7": 5730,
+      "8": 3151,
+      "9": 1842,
+      "10": 1162,
+      "11": 276,
+      "12": 136,
+      "13": 48,
+      "14": 19,
+      "15": 4
+    }
+  },
+  "checks": {
+    "model_retention_not_weekly_100_percent": true,
+    "model_retention_on_intermediate_days": true,
+    "model_engagement_varies": true,
+    "model_individual_engagement_varies": true
+  }
+}

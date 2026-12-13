@@ -2,6 +2,7 @@
 services:
   analytics:
     environment:
-      REUSE_VERIFIED_DATA: "1"
+      REUSE_CALCULATED_DATA: "1"
+      WAREHOUSE_FILE: shooter_behaviour.sqlite
     volumes:
       - ./data:/app/data

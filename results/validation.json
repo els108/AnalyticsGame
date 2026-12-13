@@ -14,5 +14,9 @@
   "retention_bounds": true,
   "ltv_identity": true,
   "null_immature_retention": true,
-  "null_immature_ltv": true
+  "null_immature_ltv": true,
+  "model_retention_not_weekly_100_percent": true,
+  "model_retention_on_intermediate_days": true,
+  "model_engagement_varies": true,
+  "model_individual_engagement_varies": true
 }

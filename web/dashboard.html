@@ -26,16 +26,17 @@ $('dataVolume').textContent=' / '+num((D.meta.database_bytes??0)/1024**3,2)+' Г
 $('dataTables').innerHTML=table(['Таблица','Число строк'],Object.entries(D.meta.counts).map(([k,v])=>[k,num(v)]));
 $('nav').innerHTML=tabs.map((t,i)=>`<button role="tab" aria-selected="${i===0}" data-tab="${i}">${String(i+1).padStart(2,'0')} / ${t}</button>`).join('');
 $('nav').onclick=e=>{if(e.target.dataset.tab!=null){active=+e.target.dataset.tab;render()}};
-function line(rows,series,{percent=false,currency=false,x='dt',height=230}={}){
+function line(rows,series,{percent=false,currency=false,x='dt',height=230,focus=false}={}){
  if(!rows.length)return '<div class="empty">Нет данных за выбранный период</div>';
  const w=780,h=height,left=60,right=15,top=18,bottom=35,ww=w-left-right,hh=h-top-bottom;
  const vals=rows.flatMap(r=>series.map(s=>r[s.key])).filter(v=>v!=null&&Number.isFinite(v));
  if(!vals.length)return '<div class="empty">Когорты ещё не достигли нужного возраста</div>';
- const max=Math.max(...vals,percent?.05:1)*1.12;let svg='';
- for(let i=0;i<4;i++){const v=max*i/3,y=top+hh*(1-i/3);svg+=`<line x1="${left}" x2="${w-right}" y1="${y}" y2="${y}" stroke="#35443b"/><text x="${left-9}" y="${y+4}" text-anchor="end">${percent?pct(v):currency?money(v):num(v,1)}</text>`}
+ const high=Math.max(...vals),low=Math.min(...vals),pad=Math.max((high-low)*.2,high*.01,.01);
+ const min=focus?Math.max(0,low-pad):0,max=focus?high+pad:Math.max(high,percent?.05:1)*1.12;let svg='';
+ for(let i=0;i<4;i++){const v=min+(max-min)*i/3,y=top+hh*(1-i/3);svg+=`<line x1="${left}" x2="${w-right}" y1="${y}" y2="${y}" stroke="#35443b"/><text x="${left-9}" y="${y+4}" text-anchor="end">${percent?pct(v):currency?money(v):num(v,focus?3:1)}</text>`}
  const xx=i=>left+(rows.length===1?.5:i/(rows.length-1))*ww;
  for(const [si,s] of series.entries()){let path='',pen=false;
- rows.forEach((r,i)=>{const v=r[s.key];if(v==null){pen=false;return}const y=top+hh*(1-v/max);path+=(pen?'L':'M')+xx(i).toFixed(2)+','+y.toFixed(2);pen=true;
+ rows.forEach((r,i)=>{const v=r[s.key];if(v==null){pen=false;return}const y=top+hh*(1-(v-min)/(max-min));path+=(pen?'L':'M')+xx(i).toFixed(2)+','+y.toFixed(2);pen=true;
  svg+=`<circle cx="${xx(i)}" cy="${y}" r="2.6" fill="${colors[si]}"><title>${r[x]} · ${s.name}: ${percent?pct(v):currency?money(v):num(v,2)}</title></circle>`});
  svg+=`<path d="${path}" fill="none" stroke="${colors[si]}" stroke-width="2.2"/>`}
  for(const i of [...new Set([0,Math.floor((rows.length-1)/2),rows.length-1])])svg+=`<text x="${xx(i)}" y="${h-9}" text-anchor="middle">${rows[i][x]}</text>`;
@@ -73,7 +74,7 @@ function render(){
  }else if(active===3){
  const e=rows.map(x=>({...x,avg_min:x.avg_session_length_sec==null?null:x.avg_session_length_sec/60,play_min:x.playtime_per_dau_sec==null?null:x.playtime_per_dau_sec/60}));
  const hist=Array.from({length:9},(_,i)=>({label:i===8?'240+':`${i*30}–${(i+1)*30}`,count:D.histogram.find(h=>h.dt===to&&h.bucket===i)?.users??0}));
- html+='<div class="grid">'+panel('Частота сессий','Сессии на одного активного игрока',line(e,[{key:'sessions_per_dau',name:'Sessions / DAU'}]))+panel('Длительность сессии','Минуты; вся длительность относится к дню старта',line(e,[{key:'avg_min',name:'Средняя сессия, мин'}]))+panel('Время в игре','Минуты на одного активного игрока',line(e,[{key:'play_min',name:'Playtime / DAU, мин'}]))+panel('Матчи','Участия в матчах на одного активного игрока',line(e,[{key:'matches_per_dau',name:'Matches / DAU'}]))+panel('Что скрывает среднее','Распределение суммарного времени игрока за '+to+'; интервалы в минутах',bars(hist,['count'],['Игроки']),true)+'</div>';
+ html+='<div class="grid">'+panel('Частота сессий','Сессии на активного игрока; ось Y увеличена для просмотра небольших изменений',line(e,[{key:'sessions_per_dau',name:'Sessions / DAU'}],{focus:true}))+panel('Длительность сессии','Минуты; вся длительность относится к дню старта',line(e,[{key:'avg_min',name:'Средняя сессия, мин'}]))+panel('Время в игре','Минуты на одного активного игрока',line(e,[{key:'play_min',name:'Playtime / DAU, мин'}]))+panel('Матчи','Участия в матчах на одного активного игрока',line(e,[{key:'matches_per_dau',name:'Matches / DAU'}]))+panel('Что скрывает среднее','Распределение суммарного времени игрока за '+to+'; интервалы в минутах',bars(hist,['count'],['Игроки']),true)+'</div>';
  }else{
  const dates=[...new Set(D.cohorts.filter(x=>x.cohort>=from&&x.cohort<=to).map(x=>x.cohort))];
  const mature=dates.filter(c=>D.cohorts.find(x=>x.cohort===c&&x.n===30)?.ltv!=null);

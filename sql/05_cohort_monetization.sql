@@ -1,20 +1,26 @@
+-- Sum cohort revenue and first-payer counts by day of life, then accumulate windows.
 WITH RECURSIVE horizons(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM horizons WHERE n<30),
-cohorts AS (
- SELECT date(registered_at) cohort,count(*) cohort_size FROM dim_users
- WHERE NOT is_bot AND NOT is_test AND registered_at<:cutoff GROUP BY 1
-), totals AS (
- SELECT date(u.registered_at) cohort,h.n,
- coalesce(sum(a.revenue_usd),0) net_revenue,
- count(DISTINCT CASE WHEN a.revenue_usd>0 THEN a.user_id END) payers
- FROM dim_users u CROSS JOIN horizons h
- LEFT JOIN agg_user_daily a ON a.user_id=u.user_id
- AND a.dt>=date(u.registered_at) AND a.dt<date(u.registered_at,'+'||h.n||' days')
- WHERE NOT u.is_bot AND NOT u.is_test AND u.registered_at<:cutoff GROUP BY 1,2
+users AS MATERIALIZED (
+ SELECT user_id,date(registered_at) cohort FROM dim_users
+ WHERE NOT is_bot AND NOT is_test AND registered_at<:cutoff
+), cohorts AS (SELECT cohort,count(*) cohort_size FROM users GROUP BY cohort),
+payments AS MATERIALIZED (
+ SELECT u.user_id,u.cohort,cast(julianday(a.dt)-julianday(u.cohort) AS INTEGER) age,a.revenue_usd
+ FROM users u JOIN agg_user_daily a USING(user_id)
+ WHERE a.revenue_usd>0 AND a.dt>=u.cohort AND a.dt<date(u.cohort,'+30 days') AND a.dt<date(:cutoff)
+), revenues AS MATERIALIZED (SELECT cohort,age,sum(revenue_usd) revenue FROM payments GROUP BY cohort,age),
+first_payer AS (SELECT user_id,cohort,min(age) age FROM payments GROUP BY user_id,cohort),
+payers AS MATERIALIZED (SELECT cohort,age,count(*) cnt FROM first_payer GROUP BY cohort,age),
+totals AS (
+ SELECT c.cohort,c.cohort_size,h.n,
+ coalesce((SELECT sum(revenue) FROM revenues r WHERE r.cohort=c.cohort AND r.age<h.n),0) revenue,
+ coalesce((SELECT sum(cnt) FROM payers p WHERE p.cohort=c.cohort AND p.age<h.n),0) payers
+ FROM cohorts c CROSS JOIN horizons h
 )
-SELECT c.cohort,c.cohort_size,t.n,
- CASE WHEN date(c.cohort,'+'||t.n||' days')<=date(:cutoff) THEN net_revenue END net_revenue,
- CASE WHEN date(c.cohort,'+'||t.n||' days')<=date(:cutoff) THEN payers END payers,
- CASE WHEN date(c.cohort,'+'||t.n||' days')<=date(:cutoff) THEN 1.0*net_revenue/cohort_size END ltv,
- CASE WHEN date(c.cohort,'+'||t.n||' days')<=date(:cutoff) THEN 1.0*payers/cohort_size END conversion,
- CASE WHEN date(c.cohort,'+'||t.n||' days')<=date(:cutoff) THEN 1.0*net_revenue/nullif(payers,0) END arppu
-FROM cohorts c JOIN totals t USING(cohort) ORDER BY c.cohort,t.n;
+SELECT cohort,cohort_size,n,
+ CASE WHEN date(cohort,'+'||n||' days')<=date(:cutoff) THEN revenue END net_revenue,
+ CASE WHEN date(cohort,'+'||n||' days')<=date(:cutoff) THEN payers END payers,
+ CASE WHEN date(cohort,'+'||n||' days')<=date(:cutoff) THEN 1.0*revenue/cohort_size END ltv,
+ CASE WHEN date(cohort,'+'||n||' days')<=date(:cutoff) THEN 1.0*payers/cohort_size END conversion,
+ CASE WHEN date(cohort,'+'||n||' days')<=date(:cutoff) THEN 1.0*revenue/nullif(payers,0) END arppu
+FROM totals ORDER BY cohort,n;

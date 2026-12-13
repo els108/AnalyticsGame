@@ -130,7 +130,7 @@ def checks(conn, daily, retention, cohorts, cutoff):
         return conn.execute(sql, params).fetchone()[0]
 
     checks = {}
-    checks['foreign_keys'] = len(conn.execute('PRAGMA foreign_key_check').fetchall()) == 0
+    checks['foreign_keys'] = not conn.execute('PRAGMA foreign_key_check').fetchall()
     checks['eight_tables'] = scalar("SELECT count(*) FROM sqlite_master WHERE type='table'") == 8
     checks['exclude_bots_tests'] = scalar('SELECT count(*) FROM agg_user_daily a JOIN dim_users u USING(user_id) WHERE u.is_bot OR u.is_test') == 0
     checks['no_activity_before_registration'] = scalar('SELECT count(*) FROM agg_user_daily a JOIN dim_users u USING(user_id) WHERE a.dt<date(u.registered_at)') == 0
@@ -164,8 +164,29 @@ def export(conn, cutoff, args, duplicates):
     cohorts = query(conn, '05_cohort_monetization.sql', cutoff)
     fixed_churn = query(conn, '06_fixed_age_churn.sql', cutoff)
     validation = checks(conn, daily, retention, cohorts, cutoff)
+    behaviour = None
+    if getattr(args, 'model', None) == 'behaviour-v2':
+        weighted = {}
+        for n in (1,3,7,14,30):
+            observed = [r for r in retention if r['n']==n and r['classic_retention'] is not None]
+            weighted[n] = sum(r['classic_retention']*r['cohort_size'] for r in observed)/sum(r['cohort_size'] for r in observed)
+        variation = {}
+        for key in ('sessions_per_dau','avg_session_length_sec','playtime_per_dau_sec','matches_per_dau'):
+            values = [r[key] for r in daily if r[key] is not None]
+            variation[key] = {'min':min(values),'max':max(values),'distinct_days':len(set(values))}
+        validation['model_retention_not_weekly_100_percent'] = 0 < weighted[30] < weighted[7] < weighted[1] < .8
+        validation['model_retention_on_intermediate_days'] = 0 < weighted[3] < .8 and 0 < weighted[14] < .8
+        validation['model_engagement_varies'] = all(v['max']-v['min']>1e-4 and v['distinct_days']>10 for v in variation.values())
+        distributions = {key:dict(conn.execute(f'SELECT {key},count(*) FROM agg_user_daily GROUP BY {key}'))
+                         for key in ('sessions_cnt','matches_cnt')}
+        validation['model_individual_engagement_varies'] = len(distributions['sessions_cnt'])>=3 and len(distributions['matches_cnt'])>=5
+        behaviour = {'model':args.model,'weighted_classic_retention':weighted,
+                     'daily_engagement_ranges':variation,'player_day_distributions':distributions,
+                     'checks':{k:v for k,v in validation.items() if k.startswith('model_')}}
     if not all(validation.values()):
         raise RuntimeError(f'Validation failed: {validation}')
+    if behaviour:
+        (result/'behaviour_validation.json').write_text(json.dumps(behaviour,ensure_ascii=False,indent=2),encoding='utf-8')
     for name, records in [('daily_metrics', daily), ('retention', retention), ('cohort_monetization', cohorts), ('fixed_age_churn', fixed_churn)]:
         with (result / f'{name}.csv').open('w', encoding='utf-8', newline='') as stream:
             writer = csv.DictWriter(stream, fieldnames=list(records[0]) if records else [])
@@ -179,7 +200,8 @@ def export(conn, cutoff, args, duplicates):
     db_path = conn.execute('PRAGMA database_list').fetchone()[2]
     payload = {'meta': {'start': args.start, 'cutoff': cutoff, 'seed': args.seed,
                         'users': args.users, 'days': args.days, 'counts': counts,
-                        'synthetic': True, 'database_bytes': Path(db_path).stat().st_size if db_path else 0,
+                        'synthetic': True, 'model':getattr(args,'model','demo-v1'),
+                        'database_bytes': Path(db_path).stat().st_size if db_path else 0,
                         'duplicates_removed': duplicates},
                'daily': daily, 'retention': retention, 'cohorts': cohorts,
                'histogram': histogram, 'checks': validation, 'fixed_churn': fixed_churn}
@@ -203,6 +225,7 @@ def main():
     parser.add_argument('--database', type=Path, help='Use an existing SQLite warehouse instead of generating demo data')
     parser.add_argument('--reuse-mart', action='store_true', help='Use the already built daily mart without modifying the database')
     args = parser.parse_args()
+    args.model = 'demo-v1'
     if args.days < 1 or args.users < 1:
         parser.error('days and users must be positive')
     if args.database:
@@ -212,6 +235,12 @@ def main():
         try:
             args.seed = None  # Existing warehouse is not generated with the small-demo seed.
             args.start, final_day = conn.execute('SELECT min(date(started_at)),max(date(started_at)) FROM fact_sessions').fetchone()
+            state_path = args.database.with_suffix('.state.json')
+            if state_path.exists():
+                state = json.loads(state_path.read_text())
+                args.model, args.seed = state.get('model'), state.get('seed')
+                if args.model=='behaviour-v2':
+                    args.start, final_day = conn.execute('SELECT min(dt),max(dt) FROM dim_calendar').fetchone()
             args.days = (date.fromisoformat(final_day)-date.fromisoformat(args.start)).days+1
             args.users = conn.execute('SELECT count(*) FROM dim_users').fetchone()[0]
             cutoff = stamp(datetime.combine(date.fromisoformat(final_day)+timedelta(days=1), datetime.min.time()))

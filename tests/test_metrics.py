@@ -83,6 +83,16 @@ class MetricsTest(unittest.TestCase):
         build_mart(self.db, '2026-01-06 00:00:00')
         self.assertEqual(self.db.execute('SELECT sum(revenue_usd) FROM agg_user_daily').fetchone()[0], 5)
 
+    def test_cohort_repeat_payer_counted_once(self):
+        self.db.execute("INSERT INTO fact_payments VALUES ('repeat',1,'2026-01-03 23:10:00',7,'coins',0,NULL)")
+        build_mart(self.db, self.cutoff)
+        rows = query(self.db, '05_cohort_monetization.sql', self.cutoff)
+        r = next(r for r in rows if r['cohort']=='2026-01-01' and r['n']==3)
+        self.assertEqual(r['payers'], 2)
+        self.assertEqual(r['conversion'], 1)
+        self.assertEqual(r['net_revenue'], 22)
+        self.assertEqual(r['ltv'], 11)
+
     def test_open_cross_midnight_exclusive_boundary(self):
         self.assertEqual(self.db.execute("SELECT playtime_sec FROM agg_user_daily WHERE user_id=1 AND dt='2026-01-01'").fetchone()[0], 1200)
         self.assertEqual(self.db.execute("SELECT playtime_sec FROM agg_user_daily WHERE user_id=1 AND dt='2026-01-03'").fetchone()[0], 3600)

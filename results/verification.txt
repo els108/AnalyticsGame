@@ -1,25 +1,31 @@
-Executed verification
-=====================
-Python unittest: 10 tests passed, including large-generation/resume integration.
-Pipeline: 16/16 data and metric checks passed (see validation.json).
-Docker Compose configuration: docker compose config --quiet passed.
-Browser: all five tabs opened; chart counts 2,3,3,5,5.
-Browser: retention fixed-age churn selector switched to D7 successfully.
-Browser: no JavaScript errors; no NaN chart values.
+Executed verification: behaviour-v2
+===================================
+Python unittest: 12 tests passed locally and inside the Python 3.12 Docker container.
+Pipeline: 20/20 checks passed on the full behavioural warehouse.
+SQLite quick_check: ok. Foreign key errors: zero (including event foreign keys).
+Database: data/shooter_behaviour.sqlite, 9,044,500,480 bytes (>8 GiB).
+100,000 users; 758,204 sessions; 24,953,239 events; 94,974 matches;
+949,740 player participations; 12,923 payments; 549,510 daily user rows.
+Source model and seed are recorded in large_database.json and snapshot.json.
 
-Limitations
-===========
-Docker image built and local container started successfully with the existing 8.7 GB database.
-Container status: healthy. All 10 tests passed inside Python 3.12 Linux container.
-Local startup: docker compose -f docker-compose.yml -f docker-compose.local.yml up --build -d --wait
-GitHub upload succeeded: https://github.com/els108/AnalyticsGame (main).
-Large database generation report: large_database.json (size, rows, SQLite and FK checks).
-Large database is intentionally excluded from Git; reproduce with src/generate_large.py.
-Full-size warehouse: 8,698,945,536 bytes (> 8 GiB of occupied pages).
-SQLite quick_check: ok. Foreign key errors: zero.
-Rows: 100,000 users; 700,000 sessions; 25,200,000 events; 140,000 matches;
-1,400,000 player participations; 23,076 payments; 695,030 daily user rows.
-Saved metrics/dashboard were recalculated from data/shooter_8gb.sqlite using --reuse-mart.
-All 16 metric/data checks passed on the full-size warehouse.
-All five dashboard tabs rechecked on the full-size snapshot: no JavaScript errors.
-All data are synthetic; this project makes no claims about real game performance.
+Regression coverage
+===================
+Checks for activity outside weekly milestones, declining aggregate retention,
+varied session and match counts, session/match/payment time consistency,
+complete telemetry coverage and independence of behaviour from target file size.
+Optimized cohort SQL matched previous SQL on 930 retention and 900 LTV rows.
+
+Browser and Docker
+==================
+Docker container healthy at http://localhost:8000.
+All five tabs render. Retention and engagement inspected visually.
+No JavaScript errors. Daily session frequency and matches have 120 distinct values.
+Frequency plot uses an explicitly labelled enlarged Y scale.
+
+Reproduce
+=========
+python src/generate_large.py --output data/shooter_behaviour.sqlite --target-gib 8
+python src/pipeline.py --database data/shooter_behaviour.sqlite --reuse-mart
+docker compose -f docker-compose.yml -f docker-compose.local.yml up --build -d --wait
+
+All data are synthetic. Database files are excluded from Git; generator and reports are tracked.
