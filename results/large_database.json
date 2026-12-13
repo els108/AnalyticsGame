@@ -1,0 +1,25 @@
+{
+  "database": "C:\\Users\\user\\Documents\\Codex\\2026-12-13\\new-chat\\outputs\\kfu-metrics\\data\\shooter_8gb.sqlite",
+  "synthetic": true,
+  "cutoff": "2026-09-11 00:00:00",
+  "file_bytes": 8698945536,
+  "used_bytes": 8698945536,
+  "target_bytes": 8589934592,
+  "quick_check": [
+    [
+      "ok"
+    ]
+  ],
+  "foreign_key_errors": [],
+  "rows": {
+    "dim_users": 100000,
+    "fact_sessions": 700000,
+    "fact_events": 25200000,
+    "fact_matches": 140000,
+    "fact_match_players": 1400000,
+    "fact_payments": 23076,
+    "agg_user_daily": 695030,
+    "dim_calendar": 365
+  },
+  "elapsed_seconds": 729.2
+}

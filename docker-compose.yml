@@ -6,6 +6,8 @@ services:
     environment:
       PYTHONUNBUFFERED: "1"
       PYTHONDONTWRITEBYTECODE: "1"
+      DEMO_MODE: ${DEMO_MODE:-0}
+      TARGET_GIB: ${TARGET_GIB:-8}
     volumes:
       - warehouse:/app/data
     healthcheck:
@@ -13,6 +15,6 @@ services:
       interval: 10s
       timeout: 3s
       retries: 12
-      start_period: 60s
+      start_period: 15m
 volumes:
   warehouse:

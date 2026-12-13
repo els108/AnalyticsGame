@@ -1,12 +1,12 @@
-Seed: 42
-UTC snapshot cutoff (exclusive): 2026-11-30 00:00:00
-dim_users: 1500
-fact_sessions: 16894
-fact_events: 16894
-fact_matches: 2464
-fact_match_players: 23934
-fact_payments: 424
-dim_calendar: 90
-agg_user_daily: 11754
-Duplicate events removed: 786
+Seed: None
+UTC snapshot cutoff (exclusive): 2026-09-11 00:00:00
+dim_users: 100000
+fact_sessions: 700000
+fact_events: 25200000
+fact_matches: 140000
+fact_match_players: 1400000
+fact_payments: 23076
+dim_calendar: 365
+agg_user_daily: 695030
+Duplicate events removed: 0
 Checks: 16/16 PASS

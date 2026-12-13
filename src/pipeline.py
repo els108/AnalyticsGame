@@ -176,8 +176,10 @@ def export(conn, cutoff, args, duplicates):
         FROM agg_user_daily GROUP BY 1,2 ORDER BY 1,2''')]
     counts = {name: conn.execute(f'SELECT count(*) FROM {name}').fetchone()[0]
               for name in TABLES + ['agg_user_daily']}
+    db_path = conn.execute('PRAGMA database_list').fetchone()[2]
     payload = {'meta': {'start': args.start, 'cutoff': cutoff, 'seed': args.seed,
                         'users': args.users, 'days': args.days, 'counts': counts,
+                        'synthetic': True, 'database_bytes': Path(db_path).stat().st_size if db_path else 0,
                         'duplicates_removed': duplicates},
                'daily': daily, 'retention': retention, 'cohorts': cohorts,
                'histogram': histogram, 'checks': validation, 'fixed_churn': fixed_churn}
@@ -198,9 +200,27 @@ def main():
     parser.add_argument('--days', type=int, default=90)
     parser.add_argument('--users', type=int, default=1500)
     parser.add_argument('--seed', type=int, default=42)
+    parser.add_argument('--database', type=Path, help='Use an existing SQLite warehouse instead of generating demo data')
+    parser.add_argument('--reuse-mart', action='store_true', help='Use the already built daily mart without modifying the database')
     args = parser.parse_args()
     if args.days < 1 or args.users < 1:
         parser.error('days and users must be positive')
+    if args.database:
+        if not args.database.is_file():
+            parser.error('database does not exist')
+        conn = sqlite3.connect(args.database)
+        try:
+            args.seed = None  # Existing warehouse is not generated with the small-demo seed.
+            args.start, final_day = conn.execute('SELECT min(date(started_at)),max(date(started_at)) FROM fact_sessions').fetchone()
+            args.days = (date.fromisoformat(final_day)-date.fromisoformat(args.start)).days+1
+            args.users = conn.execute('SELECT count(*) FROM dim_users').fetchone()[0]
+            cutoff = stamp(datetime.combine(date.fromisoformat(final_day)+timedelta(days=1), datetime.min.time()))
+            if not args.reuse_mart:
+                build_mart(conn, cutoff)
+            export(conn, cutoff, args, duplicates=0)
+        finally:
+            conn.close()
+        return
     rows, cutoff = generate(args.start, args.days, args.users, args.seed)
     data = ROOT / 'data'
     data.mkdir(exist_ok=True)
