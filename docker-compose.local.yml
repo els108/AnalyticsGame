@@ -1,0 +1,7 @@
+# Use the existing verified database on this computer, without copying 8 GiB.
+services:
+  analytics:
+    environment:
+      REUSE_VERIFIED_DATA: "1"
+    volumes:
+      - ./data:/app/data

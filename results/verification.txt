@@ -9,7 +9,9 @@ Browser: no JavaScript errors; no NaN chart values.
 
 Limitations
 ===========
-Docker image/container execution was not tested locally: Docker Desktop engine is not running.
+Docker image built and local container started successfully with the existing 8.7 GB database.
+Container status: healthy. All 10 tests passed inside Python 3.12 Linux container.
+Local startup: docker compose -f docker-compose.yml -f docker-compose.local.yml up --build -d --wait
 GitHub upload succeeded: https://github.com/els108/AnalyticsGame (main).
 Large database generation report: large_database.json (size, rows, SQLite and FK checks).
 Large database is intentionally excluded from Git; reproduce with src/generate_large.py.
