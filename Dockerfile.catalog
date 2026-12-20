@@ -1,0 +1,11 @@
+FROM tabulario/iceberg-rest:1.6.0 AS fixture
+
+FROM maven:3.9.11-eclipse-temurin-21 AS compile
+WORKDIR /build
+COPY --from=fixture /usr/lib/iceberg-rest/iceberg-rest-image-all.jar /build/iceberg.jar
+COPY iceberg/ObjectStoreCatalog.java /build/
+RUN javac --release 17 -cp /build/iceberg.jar -d /extension ObjectStoreCatalog.java
+
+FROM fixture
+COPY --from=compile /extension /extension
+CMD ["java", "-cp", "/extension:/usr/lib/iceberg-rest/iceberg-rest-image-all.jar", "org.apache.iceberg.rest.RESTCatalogServer"]

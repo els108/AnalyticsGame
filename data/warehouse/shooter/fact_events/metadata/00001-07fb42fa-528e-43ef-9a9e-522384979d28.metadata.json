@@ -1,0 +1,141 @@
+{
+  "format-version": 2,
+  "table-uuid": "5dbfb107-dced-4b75-9bd1-0d43a506488b",
+  "location": "s3://warehouse/shooter/fact_events",
+  "last-sequence-number": 1,
+  "last-updated-ms": 1797795513498,
+  "last-column-id": 10,
+  "current-schema-id": 0,
+  "schemas": [
+    {
+      "type": "struct",
+      "schema-id": 0,
+      "fields": [
+        {
+          "id": 1,
+          "name": "event_id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "id": 2,
+          "name": "event_ts",
+          "required": false,
+          "type": "timestamptz"
+        },
+        {
+          "id": 3,
+          "name": "user_id",
+          "required": false,
+          "type": "long"
+        },
+        {
+          "id": 4,
+          "name": "session_id",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "id": 5,
+          "name": "event_name",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "id": 6,
+          "name": "app_version",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "id": 7,
+          "name": "platform",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "id": 8,
+          "name": "props",
+          "required": false,
+          "type": {
+            "type": "map",
+            "key-id": 9,
+            "key": "string",
+            "value-id": 10,
+            "value": "string",
+            "value-required": false
+          }
+        }
+      ]
+    }
+  ],
+  "default-spec-id": 0,
+  "partition-specs": [
+    {
+      "spec-id": 0,
+      "fields": [
+        {
+          "name": "event_ts_day",
+          "transform": "day",
+          "source-id": 2,
+          "field-id": 1000
+        }
+      ]
+    }
+  ],
+  "last-partition-id": 1000,
+  "default-sort-order-id": 0,
+  "sort-orders": [
+    {
+      "order-id": 0,
+      "fields": []
+    }
+  ],
+  "properties": {
+    "owner": "root",
+    "write.parquet.compression-codec": "zstd"
+  },
+  "current-snapshot-id": 965401417057872695,
+  "refs": {
+    "main": {
+      "snapshot-id": 965401417057872695,
+      "type": "branch"
+    }
+  },
+  "snapshots": [
+    {
+      "sequence-number": 1,
+      "snapshot-id": 965401417057872695,
+      "timestamp-ms": 1797795513498,
+      "summary": {
+        "operation": "append",
+        "spark.app.id": "local-1797795446565",
+        "added-data-files": "90",
+        "added-records": "403604",
+        "added-files-size": "17574130",
+        "changed-partition-count": "90",
+        "total-records": "403604",
+        "total-files-size": "17574130",
+        "total-data-files": "90",
+        "total-delete-files": "0",
+        "total-position-deletes": "0",
+        "total-equality-deletes": "0",
+        "engine-version": "3.5.5",
+        "app-id": "local-1797795446565",
+        "engine-name": "spark",
+        "iceberg-version": "Apache Iceberg 1.8.1 (commit 9ce0fcf0af7becf25ad9fc996c3bad2afdcfd33d)"
+      },
+      "manifest-list": "s3://warehouse/shooter/fact_events/metadata/snap-965401417057872695-1-6d47669c-7e96-42c8-b083-4612c0a925c1.avro",
+      "schema-id": 0
+    }
+  ],
+  "statistics": [],
+  "partition-statistics": [],
+  "snapshot-log": [
+    {
+      "timestamp-ms": 1797795513498,
+      "snapshot-id": 965401417057872695
+    }
+  ],
+  "metadata-log": []
+}

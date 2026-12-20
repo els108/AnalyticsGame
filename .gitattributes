@@ -1,7 +1,4 @@
 * text=auto
-*.py text eol=lf
-*.sql text eol=lf
-*.yml text eol=lf
-Dockerfile text eol=lf
-*.sqlite binary
-*.png binary
+*.sh text eol=lf
+*.parquet binary
+*.avro binary

@@ -1,0 +1,13 @@
+FROM python:3.11-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends openjdk-17-jre-headless curl procps \
+    && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir pyspark==3.5.5 \
+    && curl -fsSL --retry 4 https://repo.maven.apache.org/maven2/org/apache/iceberg/iceberg-spark-runtime-3.5_2.12/1.8.1/iceberg-spark-runtime-3.5_2.12-1.8.1.jar \
+       -o /usr/local/lib/python3.11/site-packages/pyspark/jars/iceberg-spark-runtime.jar
+RUN curl -fsSL --retry 4 https://repo.maven.apache.org/maven2/org/apache/iceberg/iceberg-aws-bundle/1.8.1/iceberg-aws-bundle-1.8.1.jar \
+       -o /usr/local/lib/python3.11/site-packages/pyspark/jars/iceberg-aws-bundle.jar
+WORKDIR /app
+COPY src /app/src
+COPY iceberg /app/iceberg
+COPY web /app/web
+ENV SPARK_CONF_DIR=/app/iceberg/conf SPARK_LOCAL_IP=127.0.0.1 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1

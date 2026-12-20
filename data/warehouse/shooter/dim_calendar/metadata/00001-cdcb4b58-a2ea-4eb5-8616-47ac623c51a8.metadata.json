@@ -1,0 +1,85 @@
+{
+  "format-version": 2,
+  "table-uuid": "5bab906f-5026-44e5-8ba9-b37d09b4a0a2",
+  "location": "s3://warehouse/shooter/dim_calendar",
+  "last-sequence-number": 1,
+  "last-updated-ms": 1797795368339,
+  "last-column-id": 1,
+  "current-schema-id": 0,
+  "schemas": [
+    {
+      "type": "struct",
+      "schema-id": 0,
+      "fields": [
+        {
+          "id": 1,
+          "name": "dt",
+          "required": true,
+          "type": "date"
+        }
+      ]
+    }
+  ],
+  "default-spec-id": 0,
+  "partition-specs": [
+    {
+      "spec-id": 0,
+      "fields": []
+    }
+  ],
+  "last-partition-id": 999,
+  "default-sort-order-id": 0,
+  "sort-orders": [
+    {
+      "order-id": 0,
+      "fields": []
+    }
+  ],
+  "properties": {
+    "owner": "root",
+    "write.parquet.compression-codec": "zstd"
+  },
+  "current-snapshot-id": 313028346071777437,
+  "refs": {
+    "main": {
+      "snapshot-id": 313028346071777437,
+      "type": "branch"
+    }
+  },
+  "snapshots": [
+    {
+      "sequence-number": 1,
+      "snapshot-id": 313028346071777437,
+      "timestamp-ms": 1797795368339,
+      "summary": {
+        "operation": "overwrite",
+        "spark.app.id": "local-1797795338422",
+        "added-data-files": "1",
+        "added-records": "90",
+        "added-files-size": "628",
+        "changed-partition-count": "1",
+        "total-records": "90",
+        "total-files-size": "628",
+        "total-data-files": "1",
+        "total-delete-files": "0",
+        "total-position-deletes": "0",
+        "total-equality-deletes": "0",
+        "engine-version": "3.5.5",
+        "app-id": "local-1797795338422",
+        "engine-name": "spark",
+        "iceberg-version": "Apache Iceberg 1.8.1 (commit 9ce0fcf0af7becf25ad9fc996c3bad2afdcfd33d)"
+      },
+      "manifest-list": "s3://warehouse/shooter/dim_calendar/metadata/snap-313028346071777437-1-0c300098-45c2-4f61-9a05-d9b786910da4.avro",
+      "schema-id": 0
+    }
+  ],
+  "statistics": [],
+  "partition-statistics": [],
+  "snapshot-log": [
+    {
+      "timestamp-ms": 1797795368339,
+      "snapshot-id": 313028346071777437
+    }
+  ],
+  "metadata-log": []
+}

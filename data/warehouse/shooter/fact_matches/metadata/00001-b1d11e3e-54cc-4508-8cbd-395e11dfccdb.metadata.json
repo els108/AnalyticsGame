@@ -1,0 +1,122 @@
+{
+  "format-version": 2,
+  "table-uuid": "2156e775-4616-4351-98c6-8833cc46d69b",
+  "location": "s3://warehouse/shooter/fact_matches",
+  "last-sequence-number": 1,
+  "last-updated-ms": 1797795383831,
+  "last-column-id": 6,
+  "current-schema-id": 0,
+  "schemas": [
+    {
+      "type": "struct",
+      "schema-id": 0,
+      "fields": [
+        {
+          "id": 1,
+          "name": "match_id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "id": 2,
+          "name": "mode",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "id": 3,
+          "name": "map",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "id": 4,
+          "name": "region",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "id": 5,
+          "name": "started_at",
+          "required": false,
+          "type": "timestamptz"
+        },
+        {
+          "id": 6,
+          "name": "ended_at",
+          "required": false,
+          "type": "timestamptz"
+        }
+      ]
+    }
+  ],
+  "default-spec-id": 0,
+  "partition-specs": [
+    {
+      "spec-id": 0,
+      "fields": [
+        {
+          "name": "started_at_day",
+          "transform": "day",
+          "source-id": 5,
+          "field-id": 1000
+        }
+      ]
+    }
+  ],
+  "last-partition-id": 1000,
+  "default-sort-order-id": 0,
+  "sort-orders": [
+    {
+      "order-id": 0,
+      "fields": []
+    }
+  ],
+  "properties": {
+    "owner": "root",
+    "write.parquet.compression-codec": "zstd"
+  },
+  "current-snapshot-id": 5741457831236550934,
+  "refs": {
+    "main": {
+      "snapshot-id": 5741457831236550934,
+      "type": "branch"
+    }
+  },
+  "snapshots": [
+    {
+      "sequence-number": 1,
+      "snapshot-id": 5741457831236550934,
+      "timestamp-ms": 1797795383831,
+      "summary": {
+        "operation": "overwrite",
+        "spark.app.id": "local-1797795338422",
+        "added-data-files": "86",
+        "added-records": "696",
+        "added-files-size": "185639",
+        "changed-partition-count": "86",
+        "total-records": "696",
+        "total-files-size": "185639",
+        "total-data-files": "86",
+        "total-delete-files": "0",
+        "total-position-deletes": "0",
+        "total-equality-deletes": "0",
+        "engine-version": "3.5.5",
+        "app-id": "local-1797795338422",
+        "engine-name": "spark",
+        "iceberg-version": "Apache Iceberg 1.8.1 (commit 9ce0fcf0af7becf25ad9fc996c3bad2afdcfd33d)"
+      },
+      "manifest-list": "s3://warehouse/shooter/fact_matches/metadata/snap-5741457831236550934-1-527a6a57-5e0f-4025-b7de-3520d20fe561.avro",
+      "schema-id": 0
+    }
+  ],
+  "statistics": [],
+  "partition-statistics": [],
+  "snapshot-log": [
+    {
+      "timestamp-ms": 1797795383831,
+      "snapshot-id": 5741457831236550934
+    }
+  ],
+  "metadata-log": []
+}

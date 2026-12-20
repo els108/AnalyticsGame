@@ -1,0 +1,158 @@
+{
+  "format-version": 2,
+  "table-uuid": "a33e872d-9787-4223-a476-823646aca454",
+  "location": "s3://warehouse/shooter/fact_match_players",
+  "last-sequence-number": 1,
+  "last-updated-ms": 1797795391381,
+  "last-column-id": 12,
+  "current-schema-id": 0,
+  "schemas": [
+    {
+      "type": "struct",
+      "schema-id": 0,
+      "fields": [
+        {
+          "id": 1,
+          "name": "match_id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "id": 2,
+          "name": "user_id",
+          "required": true,
+          "type": "long"
+        },
+        {
+          "id": 3,
+          "name": "match_started_at",
+          "required": false,
+          "type": "timestamptz"
+        },
+        {
+          "id": 4,
+          "name": "mode",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "id": 5,
+          "name": "kills",
+          "required": false,
+          "type": "int"
+        },
+        {
+          "id": 6,
+          "name": "deaths",
+          "required": false,
+          "type": "int"
+        },
+        {
+          "id": 7,
+          "name": "assists",
+          "required": false,
+          "type": "int"
+        },
+        {
+          "id": 8,
+          "name": "damage",
+          "required": false,
+          "type": "int"
+        },
+        {
+          "id": 9,
+          "name": "is_win",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "id": 10,
+          "name": "queue_time_sec",
+          "required": false,
+          "type": "int"
+        },
+        {
+          "id": 11,
+          "name": "left_early",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "id": 12,
+          "name": "skill_rating",
+          "required": false,
+          "type": "int"
+        }
+      ]
+    }
+  ],
+  "default-spec-id": 0,
+  "partition-specs": [
+    {
+      "spec-id": 0,
+      "fields": [
+        {
+          "name": "match_started_at_day",
+          "transform": "day",
+          "source-id": 3,
+          "field-id": 1000
+        }
+      ]
+    }
+  ],
+  "last-partition-id": 1000,
+  "default-sort-order-id": 0,
+  "sort-orders": [
+    {
+      "order-id": 0,
+      "fields": []
+    }
+  ],
+  "properties": {
+    "owner": "root",
+    "write.parquet.compression-codec": "zstd"
+  },
+  "current-snapshot-id": 3398647606554881269,
+  "refs": {
+    "main": {
+      "snapshot-id": 3398647606554881269,
+      "type": "branch"
+    }
+  },
+  "snapshots": [
+    {
+      "sequence-number": 1,
+      "snapshot-id": 3398647606554881269,
+      "timestamp-ms": 1797795391381,
+      "summary": {
+        "operation": "overwrite",
+        "spark.app.id": "local-1797795338422",
+        "added-data-files": "86",
+        "added-records": "6960",
+        "added-files-size": "419974",
+        "changed-partition-count": "86",
+        "total-records": "6960",
+        "total-files-size": "419974",
+        "total-data-files": "86",
+        "total-delete-files": "0",
+        "total-position-deletes": "0",
+        "total-equality-deletes": "0",
+        "engine-version": "3.5.5",
+        "app-id": "local-1797795338422",
+        "engine-name": "spark",
+        "iceberg-version": "Apache Iceberg 1.8.1 (commit 9ce0fcf0af7becf25ad9fc996c3bad2afdcfd33d)"
+      },
+      "manifest-list": "s3://warehouse/shooter/fact_match_players/metadata/snap-3398647606554881269-1-cc05e0da-d3ee-4630-9d2e-5bac5c0fc3d0.avro",
+      "schema-id": 0
+    }
+  ],
+  "statistics": [],
+  "partition-statistics": [],
+  "snapshot-log": [
+    {
+      "timestamp-ms": 1797795391381,
+      "snapshot-id": 3398647606554881269
+    }
+  ],
+  "metadata-log": []
+}

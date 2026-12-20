@@ -1,8 +1,0 @@
-# Use the existing verified database on this computer, without copying 8 GiB.
-services:
-  analytics:
-    environment:
-      REUSE_CALCULATED_DATA: "1"
-      WAREHOUSE_FILE: shooter_behaviour.sqlite
-    volumes:
-      - ./data:/app/data

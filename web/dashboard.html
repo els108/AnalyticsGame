@@ -7,7 +7,7 @@
 </style></head><body>
 <header><div><div class="eyebrow">KFU / GAME ANALYTICS LAB</div><h1>Shooter intelligence<span style="color:var(--lime)">.</span></h1><p>Аудитория, привычки и экономика игры — в одном срезе.</p></div><div class="status" id="status"></div></header>
 <nav role="tablist" aria-label="Разделы аналитики" id="nav"></nav>
-<main><div class="toolbar"><label>ПЕРИОД С<input type="date" id="from"></label><label>ПО / ОТЧЁТНЫЙ ДЕНЬ<input type="date" id="to"></label><button id="download">Скачать дневные метрики CSV</button><div class="note" id="periodNote"></div></div><details class="panel"><summary style="cursor:pointer;color:var(--lime)">Источник и объём данных <span id="dataVolume"></span></summary><p>Синтетическая база SQLite. Показатели ниже рассчитаны SQL по этой базе; реальные данные игры не используются.</p><div id="dataTables"></div></details><div id="content"></div>
+<main><div class="toolbar"><label>ПЕРИОД С<input type="date" id="from"></label><label>ПО / ОТЧЁТНЫЙ ДЕНЬ<input type="date" id="to"></label><button id="download">Скачать дневные метрики CSV</button><div class="note" id="periodNote"></div></div><details class="panel"><summary style="cursor:pointer;color:var(--lime)">Источник и объём данных <span id="dataVolume"></span></summary><p>Синтетические таблицы Apache Iceberg и расчёты Spark SQL. Показатели ниже рассчитаны SQL по этой базе; реальные данные игры не используются.</p><div id="dataTables"></div></details><div id="content"></div>
 <footer><span>DEMO DATA · UTC · Боты и тестовые аккаунты исключены</span><span id="footer"></span></footer></main>
 <script id="snapshot" type="application/json">__SNAPSHOT__</script>
 <script>
@@ -93,4 +93,3 @@ function drawChurn(dates){const n=+$('churnN').value;const rows=dates.filter(c=>
 $('download').onclick=()=>{const rows=D.daily.filter(r=>r.dt>=$('from').value&&r.dt<=$('to').value);if(!rows.length)return;const keys=Object.keys(rows[0]);const csv='\ufeff'+keys.join(',')+'\r\n'+rows.map(r=>keys.map(k=>r[k]??'').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='daily_metrics.csv';a.click();URL.revokeObjectURL(url)};
 render();
 </script></body></html>
-

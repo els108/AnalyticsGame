@@ -6,9 +6,10 @@ import sqlite3
 import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from pipeline import ROOT, SQL, build_mart, stamp
 
-MODEL='behaviour-v2'
+
+def stamp(value):
+    return value.isoformat(sep=' ', timespec='seconds')
 START=date(2026,6,1)
 
 
@@ -95,109 +96,3 @@ def day_facts(day,people,seed,sid=0,mid=0):
                             int(i//5==winner),max(3,int(rng.gauss(28 if weekend>1 else 40,13))),
                             int(rng.random()<.025),p['rating']))
     return facts,sid,mid
-
-
-def checkpoint(path,state):
-    temporary=path.with_suffix('.state.tmp')
-    temporary.write_text(json.dumps(state),encoding='utf-8')
-    temporary.replace(path.with_suffix('.state.json'))
-
-
-def generate(path,target_gib=8,batch=5000,resume=False,users=100000,days=120,seed=42):
-    path=Path(path); path.parent.mkdir(parents=True,exist_ok=True)
-    if path.exists() and not resume: raise FileExistsError(f'{path} exists; use --resume or another --output')
-    if resume:
-        state=json.loads(path.with_suffix('.state.json').read_text())
-        if state['model']!=MODEL or state.get('registration_days')!=days or (state['users'],state['days'],state['seed'])!=(users,days,seed):
-            raise ValueError('Model parameters differ from checkpoint')
-    else:
-        state=dict(model=MODEL,users=users,days=days,registration_days=days,seed=seed,day=0,sid=0,mid=0,
-                   phase=0,last_event_session='',interval=None)
-    started=time.monotonic()
-    db=sqlite3.connect(path)
-    db.execute('PRAGMA journal_mode=TRUNCATE'); db.execute('PRAGMA synchronous=NORMAL')
-    db.execute('PRAGMA cache_size=-131072'); db.execute('PRAGMA temp_store=MEMORY')
-    db.execute('PRAGMA foreign_keys=ON')
-    if not resume: db.executescript((SQL/'01_schema.sql').read_text(encoding='utf-8'))
-    records,people=player_model(users,days,seed)
-    if not resume:
-        with db:
-            db.executemany('INSERT INTO dim_users VALUES (?,?,?,?,?,?,?,?)',records)
-            db.executemany('INSERT INTO dim_calendar VALUES (?)',
-                          [((START+timedelta(days=d)).isoformat(),) for d in range(days)])
-        checkpoint(path,state)
-    for day in range(state['day'],days):
-        facts,sid,mid=day_facts(day,people,seed,state['sid'],state['mid'])
-        with db:
-            for table,rows in facts.items():
-                if rows:
-                    db.executemany(f'INSERT OR IGNORE INTO {table} VALUES ({",".join("?" for _ in rows[0])})',rows)
-        state.update(day=day+1,sid=sid,mid=mid); checkpoint(path,state)
-        if day%10==0 or day==days-1:
-            print(f'Behaviour: day {day+1}/{days}, sessions={sid:,}, matches={mid:,}',flush=True)
-    target=int(target_gib*1024**3)
-    def used():
-        return (db.execute('PRAGMA page_count').fetchone()[0]-db.execute('PRAGMA freelist_count').fetchone()[0])*db.execute('PRAGMA page_size').fetchone()[0]
-    seconds=db.execute('SELECT sum(round((julianday(ended_at)-julianday(started_at))*86400)) FROM fact_sessions').fetchone()[0]
-    if state['interval'] is None:
-        budget=max(1,(target-used())/340)
-        state['interval']=max(15,min(120,int(math.ceil(seconds/budget))))
-        checkpoint(path,state)
-    db.executescript('''CREATE TEMP TABLE numbers(n INTEGER PRIMARY KEY);
-      WITH RECURSIVE seq(n) AS (SELECT 0 UNION ALL SELECT n+1 FROM seq WHERE n<9999)
-      INSERT INTO numbers SELECT n FROM seq;
-      CREATE TEMP TABLE session_batch AS SELECT s.*,0 seconds,0 sid FROM fact_sessions s WHERE 0;''')
-    # Cover every session before checking the size threshold. Additional passes add
-    # intermediate telemetry ticks, never extra visits, matches or purchases.
-    while True:
-        phase=state['phase']; interval=state['interval']
-        if phase>0 and used()>=target: break
-        tick_offset=0 if phase==0 else interval/(phase+1)
-        while True:
-            with db:
-                db.execute('DELETE FROM session_batch')
-                db.execute('''INSERT INTO session_batch SELECT s.*,
-                  cast(round((julianday(ended_at)-julianday(started_at))*86400) AS INTEGER),
-                  cast(substr(session_id,2) AS INTEGER) FROM fact_sessions s
-                  WHERE session_id>? ORDER BY session_id LIMIT ?''',(state['last_event_session'],batch))
-                last=db.execute('SELECT max(session_id) FROM session_batch').fetchone()[0]
-                if last is None: break
-                db.execute('''INSERT OR IGNORE INTO fact_events
-                  SELECT printf('e%03d_%012d_%04d',:phase,sid,n),
-                    datetime(started_at,'+'||cast(n*:interval+:offset AS INTEGER)||' seconds'),user_id,session_id,
-                    CASE (sid+n*7)%10 WHEN 0 THEN 'weapon_fired' WHEN 1 THEN 'damage_dealt'
-                    WHEN 2 THEN 'ability_used' WHEN 3 THEN 'performance_tick' ELSE 'position_tick' END,
-                    app_version,platform,
-                    json_object('sequence',:phase*10000+n,'server_tick',sid*10000+n,
-                      'x',round(((sid*71+n*13)%100000)/100.0,2),'y',round(((sid*37+n*17)%100000)/100.0,2),
-                      'z',round(((sid*19+n*7)%4000)/100.0,2),'yaw',(sid+n*17)%360,
-                      'speed',round(((sid+n)%800)/100.0,2),
-                      'weapon',CASE sid%3 WHEN 0 THEN 'assault_rifle' WHEN 1 THEN 'sniper' ELSE 'smg' END,
-                      'health',100-(sid+n)%80,'armor',(sid+n)%100,'fps',45+(sid*3+n)%160,
-                      'latency_ms',10+(sid+n)%120,'damage',CASE WHEN (sid+n*7)%10=1 THEN 10+(sid+n)%90 ELSE 0 END,
-                      'ammo',30-n%30,'client_input',CASE n%3 WHEN 0 THEN 'move' WHEN 1 THEN 'aim' ELSE 'idle' END)
-                  FROM session_batch JOIN numbers
-                    ON n < cast((seconds-:offset+:interval-1)/:interval AS INTEGER)
-                  WHERE n*:interval+:offset<seconds''',
-                  dict(phase=phase,interval=interval,offset=tick_offset))
-            state['last_event_session']=last; checkpoint(path,state)
-            print(f'Telemetry: {used()/1024**3:.3f}/{target_gib:g} GiB, phase={phase}, session={last}, '
-                  f'elapsed={time.monotonic()-started:.0f}s',flush=True)
-            if phase>0 and used()>=target: break
-        state.update(phase=phase+1,last_event_session=''); checkpoint(path,state)
-        if used()>=target: break
-    cutoff=stamp(datetime.combine(START+timedelta(days=days),datetime.min.time()))
-    print('Building daily mart...',flush=True); build_mart(db,cutoff)
-    print('Checking SQLite integrity...',flush=True); quick=db.execute('PRAGMA quick_check').fetchall()
-    print('Checking foreign keys...',flush=True); foreign=db.execute('PRAGMA foreign_key_check').fetchmany(10)
-    counts={t:db.execute(f'SELECT count(*) FROM {t}').fetchone()[0] for t in
-            ['dim_users','fact_sessions','fact_events','fact_matches','fact_match_players',
-             'fact_payments','agg_user_daily','dim_calendar']}
-    report=dict(database=str(path.resolve()),synthetic=True,model=MODEL,seed=seed,cutoff=cutoff,
-        file_bytes=path.stat().st_size,used_bytes=used(),target_bytes=target,quick_check=quick,
-        foreign_key_errors=foreign,rows=counts,elapsed_seconds=round(time.monotonic()-started,1),
-        telemetry_interval_seconds=state['interval'],observation_days=days)
-    db.close()
-    if quick!=[('ok',)] or foreign or report['used_bytes']<target: raise RuntimeError(report)
-    (ROOT/'results'/'large_database.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
-    print(json.dumps(report,indent=2),flush=True)

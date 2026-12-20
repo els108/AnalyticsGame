@@ -1,0 +1,122 @@
+{
+  "format-version": 2,
+  "table-uuid": "56b9ad26-4c85-49c3-8e89-23f24cd7a298",
+  "location": "s3://warehouse/shooter/fact_sessions",
+  "last-sequence-number": 1,
+  "last-updated-ms": 1797795376656,
+  "last-column-id": 6,
+  "current-schema-id": 0,
+  "schemas": [
+    {
+      "type": "struct",
+      "schema-id": 0,
+      "fields": [
+        {
+          "id": 1,
+          "name": "session_id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "id": 2,
+          "name": "user_id",
+          "required": false,
+          "type": "long"
+        },
+        {
+          "id": 3,
+          "name": "started_at",
+          "required": false,
+          "type": "timestamptz"
+        },
+        {
+          "id": 4,
+          "name": "ended_at",
+          "required": false,
+          "type": "timestamptz"
+        },
+        {
+          "id": 5,
+          "name": "platform",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "id": 6,
+          "name": "app_version",
+          "required": false,
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "default-spec-id": 0,
+  "partition-specs": [
+    {
+      "spec-id": 0,
+      "fields": [
+        {
+          "name": "started_at_day",
+          "transform": "day",
+          "source-id": 3,
+          "field-id": 1000
+        }
+      ]
+    }
+  ],
+  "last-partition-id": 1000,
+  "default-sort-order-id": 0,
+  "sort-orders": [
+    {
+      "order-id": 0,
+      "fields": []
+    }
+  ],
+  "properties": {
+    "owner": "root",
+    "write.parquet.compression-codec": "zstd"
+  },
+  "current-snapshot-id": 8285885370140144752,
+  "refs": {
+    "main": {
+      "snapshot-id": 8285885370140144752,
+      "type": "branch"
+    }
+  },
+  "snapshots": [
+    {
+      "sequence-number": 1,
+      "snapshot-id": 8285885370140144752,
+      "timestamp-ms": 1797795376656,
+      "summary": {
+        "operation": "overwrite",
+        "spark.app.id": "local-1797795338422",
+        "added-data-files": "90",
+        "added-records": "10763",
+        "added-files-size": "335732",
+        "changed-partition-count": "90",
+        "total-records": "10763",
+        "total-files-size": "335732",
+        "total-data-files": "90",
+        "total-delete-files": "0",
+        "total-position-deletes": "0",
+        "total-equality-deletes": "0",
+        "engine-version": "3.5.5",
+        "app-id": "local-1797795338422",
+        "engine-name": "spark",
+        "iceberg-version": "Apache Iceberg 1.8.1 (commit 9ce0fcf0af7becf25ad9fc996c3bad2afdcfd33d)"
+      },
+      "manifest-list": "s3://warehouse/shooter/fact_sessions/metadata/snap-8285885370140144752-1-918c2de2-b044-495e-b88c-80867a9d6271.avro",
+      "schema-id": 0
+    }
+  ],
+  "statistics": [],
+  "partition-statistics": [],
+  "snapshot-log": [
+    {
+      "timestamp-ms": 1797795376656,
+      "snapshot-id": 8285885370140144752
+    }
+  ],
+  "metadata-log": []
+}

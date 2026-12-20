@@ -1,4 +1,5 @@
 .git
 data
+docs
+results
 __pycache__
-work

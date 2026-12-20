@@ -1,0 +1,10 @@
+{
+  "dim_users": "s3://warehouse/shooter/dim_users/metadata/00001-0d1702c1-00da-4696-8bec-a55cfc58f25a.metadata.json",
+  "dim_calendar": "s3://warehouse/shooter/dim_calendar/metadata/00001-cdcb4b58-a2ea-4eb5-8616-47ac623c51a8.metadata.json",
+  "fact_sessions": "s3://warehouse/shooter/fact_sessions/metadata/00001-60093eb4-b527-40f9-8fc2-6c8174841354.metadata.json",
+  "fact_matches": "s3://warehouse/shooter/fact_matches/metadata/00001-b1d11e3e-54cc-4508-8cbd-395e11dfccdb.metadata.json",
+  "fact_match_players": "s3://warehouse/shooter/fact_match_players/metadata/00001-ae8ea839-402e-4171-8a6f-33ff8997317d.metadata.json",
+  "fact_payments": "s3://warehouse/shooter/fact_payments/metadata/00001-556245c0-d8a5-4679-86e8-6d9b85c2bead.metadata.json",
+  "fact_events": "s3://warehouse/shooter/fact_events/metadata/00001-07fb42fa-528e-43ef-9a9e-522384979d28.metadata.json",
+  "agg_user_daily": "s3://warehouse/shooter/agg_user_daily/metadata/00001-7cecad72-7c9e-41cc-a064-2e2f7768a6aa.metadata.json"
+}

@@ -1,20 +1,112 @@
+name: shooter-lakehouse
 services:
-  analytics:
-    build: .
-    ports:
-      - "127.0.0.1:8000:8000"
+  minio:
+    image: pgsty/minio@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
+    command: ["minio", "server", "/data", "--console-address", ":9001"]
     environment:
-      PYTHONUNBUFFERED: "1"
-      PYTHONDONTWRITEBYTECODE: "1"
-      DEMO_MODE: ${DEMO_MODE:-0}
-      TARGET_GIB: ${TARGET_GIB:-8}
+      MINIO_ROOT_USER: ${LAKE_S3_USER:-shooter-local}
+      MINIO_ROOT_PASSWORD: ${LAKE_S3_PASSWORD:-local-demo-password}
     volumes:
-      - warehouse:/app/data
+      - warehouse:/data
+    ports:
+      - "127.0.0.1:${LAKE_MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:${LAKE_CONSOLE_PORT:-9001}:9001"
+
+  bucket:
+    image: pgsty/minio@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
+    entrypoint: ["/bin/sh", "/app/objects.sh", "init"]
+    environment: &s3
+      AWS_ACCESS_KEY_ID: ${LAKE_S3_USER:-shooter-local}
+      AWS_SECRET_ACCESS_KEY: ${LAKE_S3_PASSWORD:-local-demo-password}
+      AWS_REGION: us-east-1
+    volumes:
+      - ./src/objects.sh:/app/objects.sh:ro
+    depends_on:
+      - minio
+
+  restore:
+    image: pgsty/minio@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
+    entrypoint: ["/bin/sh", "/app/objects.sh", "restore"]
+    environment: *s3
+    volumes:
+      - ./src/objects.sh:/app/objects.sh:ro
+      - ./data/warehouse:/bundle:ro
+    depends_on:
+      - minio
+
+  iceberg-rest:
+    build:
+      context: .
+      dockerfile: Dockerfile.catalog
+    image: shooter-iceberg-catalog:local
+    environment:
+      <<: *s3
+      CATALOG_CATALOG__IMPL: ObjectStoreCatalog
+      CATALOG_WAREHOUSE: s3://warehouse/
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: http://minio:9000
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+    depends_on:
+      bucket:
+        condition: service_completed_successfully
+
+  trino:
+    image: trinodb/trino:484
+    environment: *s3
+    ports:
+      - "127.0.0.1:${LAKE_SQL_PORT:-8080}:8080"
+    volumes:
+      - ./iceberg/trino/lake.properties:/etc/trino/catalog/lake.properties:ro
+    depends_on:
+      - iceberg-rest
+
+  dashboard:
+    image: python:3.11-slim-bookworm
+    command: ["python", "/app/bootstrap.py", "serve"]
+    ports:
+      - "127.0.0.1:${LAKE_DASHBOARD_PORT:-8000}:8000"
+    volumes:
+      - ./src/bootstrap.py:/app/bootstrap.py:ro
+      - ./data/catalog.json:/bundle/catalog.json:ro
+      - ./results:/reports:ro
+    depends_on:
+      restore:
+        condition: service_completed_successfully
+      iceberg-rest:
+        condition: service_started
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/validation.json').read()"]
-      interval: 10s
+      test: ["CMD", "python", "/app/bootstrap.py", "health"]
+      interval: 3s
       timeout: 3s
-      retries: 12
-      start_period: 15m
+      retries: 20
+
+  generate:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: Dockerfile.iceberg
+    command: ["spark-submit", "/app/iceberg/run.py"]
+    environment:
+      <<: *s3
+      LAKE_USERS: ${LAKE_USERS:-1500}
+      LAKE_DAYS: ${LAKE_DAYS:-90}
+      LAKE_SEED: ${LAKE_SEED:-42}
+      TARGET_GIB: ${TARGET_GIB:-0}
+    volumes:
+      - ${LAKE_EXPORT:-./data/generated}:/export
+    depends_on:
+      - iceberg-rest
+
+  export:
+    profiles: [tools]
+    image: pgsty/minio@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
+    entrypoint: ["/bin/sh", "/app/objects.sh", "export"]
+    environment: *s3
+    volumes:
+      - ./src/objects.sh:/app/objects.sh:ro
+      - ${LAKE_EXPORT:-./data/generated}:/export
+    depends_on:
+      - minio
+
 volumes:
   warehouse:

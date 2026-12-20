@@ -1,0 +1,140 @@
+{
+  "format-version": 2,
+  "table-uuid": "66d85dfb-9baa-436d-ac9b-946475fa7d0a",
+  "location": "s3://warehouse/shooter/agg_user_daily",
+  "last-sequence-number": 1,
+  "last-updated-ms": 1797795416559,
+  "last-column-id": 9,
+  "current-schema-id": 0,
+  "schemas": [
+    {
+      "type": "struct",
+      "schema-id": 0,
+      "fields": [
+        {
+          "id": 1,
+          "name": "dt",
+          "required": true,
+          "type": "date"
+        },
+        {
+          "id": 2,
+          "name": "user_id",
+          "required": true,
+          "type": "long"
+        },
+        {
+          "id": 3,
+          "name": "sessions_cnt",
+          "required": false,
+          "type": "int"
+        },
+        {
+          "id": 4,
+          "name": "playtime_sec",
+          "required": false,
+          "type": "long"
+        },
+        {
+          "id": 5,
+          "name": "matches_cnt",
+          "required": false,
+          "type": "int"
+        },
+        {
+          "id": 6,
+          "name": "kills",
+          "required": false,
+          "type": "int"
+        },
+        {
+          "id": 7,
+          "name": "deaths",
+          "required": false,
+          "type": "int"
+        },
+        {
+          "id": 8,
+          "name": "wins",
+          "required": false,
+          "type": "int"
+        },
+        {
+          "id": 9,
+          "name": "revenue_usd",
+          "required": false,
+          "type": "decimal(12, 2)"
+        }
+      ]
+    }
+  ],
+  "default-spec-id": 0,
+  "partition-specs": [
+    {
+      "spec-id": 0,
+      "fields": [
+        {
+          "name": "dt",
+          "transform": "identity",
+          "source-id": 1,
+          "field-id": 1000
+        }
+      ]
+    }
+  ],
+  "last-partition-id": 1000,
+  "default-sort-order-id": 0,
+  "sort-orders": [
+    {
+      "order-id": 0,
+      "fields": []
+    }
+  ],
+  "properties": {
+    "owner": "root",
+    "write.parquet.compression-codec": "zstd"
+  },
+  "current-snapshot-id": 864350387062787908,
+  "refs": {
+    "main": {
+      "snapshot-id": 864350387062787908,
+      "type": "branch"
+    }
+  },
+  "snapshots": [
+    {
+      "sequence-number": 1,
+      "snapshot-id": 864350387062787908,
+      "timestamp-ms": 1797795416559,
+      "summary": {
+        "operation": "overwrite",
+        "spark.app.id": "local-1797795338422",
+        "added-data-files": "90",
+        "added-records": "7797",
+        "added-files-size": "322823",
+        "changed-partition-count": "90",
+        "total-records": "7797",
+        "total-files-size": "322823",
+        "total-data-files": "90",
+        "total-delete-files": "0",
+        "total-position-deletes": "0",
+        "total-equality-deletes": "0",
+        "engine-version": "3.5.5",
+        "app-id": "local-1797795338422",
+        "engine-name": "spark",
+        "iceberg-version": "Apache Iceberg 1.8.1 (commit 9ce0fcf0af7becf25ad9fc996c3bad2afdcfd33d)"
+      },
+      "manifest-list": "s3://warehouse/shooter/agg_user_daily/metadata/snap-864350387062787908-1-0c789f5f-e593-48ca-9f20-c49ef51dfe14.avro",
+      "schema-id": 0
+    }
+  ],
+  "statistics": [],
+  "partition-statistics": [],
+  "snapshot-log": [
+    {
+      "timestamp-ms": 1797795416559,
+      "snapshot-id": 864350387062787908
+    }
+  ],
+  "metadata-log": []
+}
