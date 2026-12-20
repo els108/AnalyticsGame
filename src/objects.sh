@@ -11,7 +11,7 @@ done
 case "$1" in
     restore)
         test -d /bundle/shooter
-        mc mirror --overwrite /bundle lake/warehouse
+        mc mirror --quiet /bundle lake/warehouse
         ;;
     export)
         mkdir -p /export/warehouse

@@ -78,15 +78,16 @@ def data_bytes():
 
 
 
-def append_events(spark, phase):
+def append_events(spark, phase, since=None):
     # Each phase adds a new time offset within each minute. IDs stay unique.
     offset = (phase * 17) % EVENT_INTERVAL
+    date_filter = f"AND started_at >= TIMESTAMP '{since} 00:00:00'" if since else ""
     spark.sql(f'''
       INSERT INTO lake.shooter.fact_events
       WITH ticks AS (
         SELECT *,explode(sequence({offset},cast(unix_seconds(ended_at)-unix_seconds(started_at)-1 AS INT),
                                   {EVENT_INTERVAL})) sec
-        FROM lake.shooter.fact_sessions WHERE unix_seconds(ended_at)-unix_seconds(started_at)>{offset}
+        FROM lake.shooter.fact_sessions WHERE unix_seconds(ended_at)-unix_seconds(started_at)>{offset} {date_filter}
       ), records AS (
         SELECT *,concat(session_id,':',sec) event_id,xxhash64(session_id,sec) h,
           timestamp_seconds(unix_seconds(started_at)+sec) event_ts
@@ -95,16 +96,19 @@ def append_events(spark, phase):
       SELECT event_id,event_ts,user_id,session_id,
              element_at(array('position_tick','weapon_fired','damage_dealt','ability_used','performance_tick'),
                         cast(1+pmod(h,5) AS INT)), app_version,platform,
-             from_json(to_json(named_struct('seconds_since_start',sec,'sequence',sec DIV {EVENT_INTERVAL},
-                 'x_m',pmod(xxhash64(h,'x'),1000000)/1000.0,
-                 'y_m',pmod(xxhash64(h,'y'),1000000)/1000.0,
-                 'z_m',pmod(xxhash64(h,'z'),50000)/1000.0,
-                 'yaw_deg',pmod(xxhash64(h,'yaw'),36000)/100.0,
-                 'speed_mps',pmod(xxhash64(h,'speed'),900)/100.0,
-                 'health',pmod(xxhash64(h,'health'),101), 'ammo',pmod(xxhash64(h,'ammo'),31),
-                 'fps',45+pmod(xxhash64(h,'fps'),160), 'latency_ms',10+pmod(xxhash64(h,'ping'),120),
+             map('seconds_since_start',cast(sec AS STRING),
+                 'sequence',cast(sec DIV {EVENT_INTERVAL} AS STRING),
+                 'x_m',cast(pmod(xxhash64(h,'x'),1000000)/1000.0 AS STRING),
+                 'y_m',cast(pmod(xxhash64(h,'y'),1000000)/1000.0 AS STRING),
+                 'z_m',cast(pmod(xxhash64(h,'z'),50000)/1000.0 AS STRING),
+                 'yaw_deg',cast(pmod(xxhash64(h,'yaw'),36000)/100.0 AS STRING),
+                 'speed_mps',cast(pmod(xxhash64(h,'speed'),900)/100.0 AS STRING),
+                 'health',cast(pmod(xxhash64(h,'health'),101) AS STRING),
+                 'ammo',cast(pmod(xxhash64(h,'ammo'),31) AS STRING),
+                 'fps',cast(45+pmod(xxhash64(h,'fps'),160) AS STRING),
+                 'latency_ms',cast(10+pmod(xxhash64(h,'ping'),120) AS STRING),
                  'weapon',element_at(array('assault_rifle','sniper','smg'),cast(1+pmod(h,3) AS INT)),
-                 'damage',pmod(xxhash64(h,'damage'),101))), 'MAP<STRING,STRING>')
+                 'damage',cast(pmod(xxhash64(h,'damage'),101) AS STRING))
       FROM records
     ''')
 
@@ -175,7 +179,6 @@ def main():
         return (ROOT / 'iceberg' / 'sql' / name).read_text(encoding='utf-8').replace('${cutoff}', f"TIMESTAMP '{cutoff}'")
 
     import time
-    from urllib.request import urlopen
 
     for attempt in range(60):
         try:
@@ -192,6 +195,8 @@ def main():
         for statement in sql('01_schema.sql').split(';'):
             if statement.strip():
                 spark.sql(statement)
+        if settings['target_bytes']:
+            spark.sql("ALTER TABLE lake.shooter.fact_events SET TBLPROPERTIES ('write.parquet.compression-codec'='uncompressed')")
         OUTPUT.mkdir(exist_ok=True, parents=True)
         marker = OUTPUT / 'shooter-settings.json'
         facts_settings = {key: settings[key] for key in ('users', 'days', 'seed')}
@@ -212,7 +217,10 @@ def main():
             if snapshots >= EVENT_INTERVAL:
                 raise RuntimeError('Target exceeds available one-second telemetry. Use more users or days.')
             print(f'Writing telemetry phase {snapshots}, current data files {size/GIB:.2f} GiB')
-            append_events(spark, snapshots)
+            gap = settings['target_bytes'] - size
+            # A final short batch avoids writing another full period for a small shortfall.
+            since = START + timedelta(days=settings['days'] - 20) if snapshots >= 2 and 0 < gap < GIB // 2 else None
+            append_events(spark, snapshots, since)
             snapshots += 1
             size = data_bytes()
         export(spark, sql, settings, cutoff, size)

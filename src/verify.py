@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = os.environ.get("TRINO_URL", "http://127.0.0.1:8080")
 SQL = ROOT / "sql"
-RESULTS = ROOT / "results"
+RESULTS = ROOT / os.environ.get("LAKE_REPORTS", "results")
 
 
 def query(statement):
@@ -45,8 +45,15 @@ def main():
     saved = json.loads((RESULTS / "snapshot.json").read_text(encoding="utf-8"))
     counts = saved["meta"]["counts"]
     assert {row[0] for row in query("SHOW TABLES FROM lake.shooter")[1]} == counts.keys()
+    data_bytes = 0
     for name, count in counts.items():
+        file_sizes = query(f'SELECT coalesce(sum(file_size_in_bytes), 0) '
+                           f'FROM lake.shooter."{name}$files" WHERE content = 0')[1]
+        data_bytes += file_sizes[0][0]
         assert query(f"SELECT count(*) FROM lake.shooter.{name}")[1] == [[count]], name
+    assert data_bytes == saved["meta"]["database_bytes"]
+    assert data_bytes >= saved["meta"]["target_bytes"]
+    print(f"Current Iceberg data files: {data_bytes:,} bytes ({data_bytes / 1024**3:.3f} GiB)")
     assert query("SELECT count(*) FROM lake.shooter.fact_events WHERE cardinality(props) > 0")[1] == [
         [counts["fact_events"]]
     ]

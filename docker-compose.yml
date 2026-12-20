@@ -30,7 +30,7 @@ services:
     environment: *s3
     volumes:
       - ./src/objects.sh:/app/objects.sh:ro
-      - ./data/warehouse:/bundle:ro
+      - ${LAKE_BUNDLE:-./data}/warehouse:/bundle:ro
     depends_on:
       - minio
 
@@ -67,8 +67,8 @@ services:
       - "127.0.0.1:${LAKE_DASHBOARD_PORT:-8000}:8000"
     volumes:
       - ./src/bootstrap.py:/app/bootstrap.py:ro
-      - ./data/catalog.json:/bundle/catalog.json:ro
-      - ./results:/reports:ro
+      - ${LAKE_BUNDLE:-./data}/catalog.json:/bundle/catalog.json:ro
+      - ${LAKE_REPORTS:-./results}:/reports:ro
     depends_on:
       restore:
         condition: service_completed_successfully
