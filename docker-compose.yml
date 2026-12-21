@@ -39,6 +39,8 @@ services:
       context: .
       dockerfile: Dockerfile.catalog
     image: shooter-iceberg-catalog:local
+    labels:
+      shooter.dataset-version: ${LAKE_DATASET_VERSION:-demo}
     environment:
       <<: *s3
       CATALOG_CATALOG__IMPL: ObjectStoreCatalog
@@ -52,6 +54,8 @@ services:
 
   trino:
     image: trinodb/trino:484
+    labels:
+      shooter.dataset-version: ${LAKE_DATASET_VERSION:-demo}
     environment: *s3
     ports:
       - "127.0.0.1:${LAKE_SQL_PORT:-8080}:8080"
@@ -62,6 +66,8 @@ services:
 
   dashboard:
     image: python:3.11-slim-bookworm
+    labels:
+      shooter.dataset-version: ${LAKE_DATASET_VERSION:-demo}
     command: ["python", "/app/bootstrap.py", "serve"]
     ports:
       - "127.0.0.1:${LAKE_DASHBOARD_PORT:-8000}:8000"

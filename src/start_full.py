@@ -146,6 +146,7 @@ def main():
             "LAKE_BUNDLE": "./data/generated",
             "LAKE_REPORTS": "./data/generated/results",
             "LAKE_MIN_BYTES": str(MIN_BYTES),
+            "LAKE_DATASET_VERSION": TAG,
         }
         dotenv = ROOT / ".env"
         has_project = dotenv.exists() and re.search(
@@ -157,7 +158,9 @@ def main():
                        cwd=ROOT, env=env, check=True)
         print(f"Дашборд: http://localhost:{env.get('LAKE_DASHBOARD_PORT', '8000')}", flush=True)
         if args.analytics:
-            subprocess.run(["docker", "compose", "run", "--build", "--rm", "analytics", args.analytics],
+            subprocess.run(["docker", "compose", "build", "analytics"],
+                           cwd=ROOT, env=env, check=True)
+            subprocess.run(["docker", "compose", "run", "--no-deps", "--rm", "analytics", args.analytics],
                            cwd=ROOT, env=env, check=True)
 
 
