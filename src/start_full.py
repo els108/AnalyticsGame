@@ -82,7 +82,9 @@ def install_part(archive, bundle):
 
 
 def restore():
-    if local_snapshot_ready(BUNDLE):
+    state_path = BUNDLE / ".release-progress.json"
+    completed = load_json(state_path) if state_path.exists() else {}
+    if local_snapshot_ready(BUNDLE) and (not state_path.exists() or completed.get("_complete")):
         print("Полный набор уже на диске.")
         return
     with fetch("dataset-manifest.json") as response:
@@ -91,10 +93,8 @@ def restore():
             or manifest["parquet_bytes"] != EXPECTED_BYTES or manifest["events"] != EXPECTED_EVENTS):
         raise ValueError("The release manifest does not describe the expected snapshot")
     BUNDLE.mkdir(parents=True, exist_ok=True)
-    state_path = BUNDLE / ".release-progress.json"
     if not state_path.exists() and any(BUNDLE.iterdir()):
         raise RuntimeError(f"Another dataset exists in {BUNDLE}; use a fresh checkout for this release")
-    completed = load_json(state_path) if state_path.exists() else {}
     if not state_path.exists():
         state_path.write_text("{}", encoding="utf-8")
     pending_archive = BUNDLE / ".part.zip"
@@ -114,6 +114,10 @@ def restore():
         pending_state.replace(state_path)
     if not local_snapshot_ready(BUNDLE):
         raise RuntimeError("The installed Iceberg snapshot is incomplete")
+    completed["_complete"] = True
+    pending_state = state_path.with_suffix(".pending")
+    pending_state.write_text(json.dumps(completed), encoding="utf-8")
+    pending_state.replace(state_path)
 
 
 def main():

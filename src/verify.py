@@ -79,9 +79,13 @@ def main():
             for name, value in zip(columns, row, strict=True):
                 assert match(value, expected[name]), (script, name, value, expected[name])
         print(f"{script}: {len(rows)} rows agree with {report}")
-    _, plan = query((SQL / "08_explain_three_joins.sql").read_text(encoding="utf-8"))
+    explain_sql = (SQL / "08_explain_three_joins.sql").read_text(encoding="utf-8")
+    if "--save-plan" in sys.argv and f"TIMESTAMP '{saved['meta']['cutoff']} UTC'" not in explain_sql:
+        raise ValueError("Use the full release dataset to save the reference EXPLAIN plan")
+    _, plan = query(explain_sql)
     if "--save-plan" in sys.argv:
-        (RESULTS / "trino-explain.txt").write_text(plan[0][0], encoding="utf-8")
+        clean_plan = "\n".join(line.rstrip() for line in plan[0][0].splitlines()).rstrip() + "\n"
+        (RESULTS / "trino-explain.txt").write_text(clean_plan, encoding="utf-8", newline="\n")
     print("Eight Iceberg tables, snapshot counts, user-day grain and Trino plans verified.")
 
 
