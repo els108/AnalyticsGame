@@ -80,6 +80,26 @@ services:
       timeout: 3s
       retries: 20
 
+  analytics:
+    profiles: [analytics]
+    build:
+      context: .
+      dockerfile: Dockerfile.analytics
+    image: shooter-java-analytics:local
+    environment:
+      <<: *s3
+      TRINO_JDBC_URL: jdbc:trino://trino:8080/lake/shooter
+      ICEBERG_REST_URI: http://iceberg-rest:8181
+      ICEBERG_S3_ENDPOINT: http://minio:9000
+      LAKE_MIN_BYTES: ${LAKE_MIN_BYTES:-0}
+    volumes:
+      - ./data/java-reports:/reports
+    depends_on:
+      trino:
+        condition: service_healthy
+      dashboard:
+        condition: service_healthy
+
   generate:
     profiles: [tools]
     build:
@@ -91,6 +111,7 @@ services:
       LAKE_USERS: ${LAKE_USERS:-1500}
       LAKE_DAYS: ${LAKE_DAYS:-90}
       LAKE_SEED: ${LAKE_SEED:-42}
+      TARGET_GB: ${TARGET_GB:-0}
       TARGET_GIB: ${TARGET_GIB:-0}
     volumes:
       - ${LAKE_EXPORT:-./data/generated}:/export

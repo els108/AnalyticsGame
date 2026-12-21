@@ -170,7 +170,8 @@ def main():
     settings = {'users': int(os.environ.get('LAKE_USERS', '100000')),
                 'days': int(os.environ.get('LAKE_DAYS', '120')),
                 'seed': int(os.environ.get('LAKE_SEED', '42')),
-                'target_bytes': int(float(os.environ.get('TARGET_GIB', '0')) * GIB)}
+                'target_bytes': int(float(os.environ.get('TARGET_GB', '0')) * 10**9) or
+                                int(float(os.environ.get('TARGET_GIB', '0')) * GIB)}
     if settings['users'] < 200 or settings['days'] < 31 or settings['target_bytes'] < 0:
         raise ValueError('Use at least 200 users, 31 days and a nonnegative TARGET_GIB')
     cutoff = f"{START + timedelta(days=settings['days'])} 00:00:00"
@@ -219,7 +220,7 @@ def main():
             print(f'Writing telemetry phase {snapshots}, current data files {size/GIB:.2f} GiB')
             gap = settings['target_bytes'] - size
             # A final short batch avoids writing another full period for a small shortfall.
-            since = START + timedelta(days=settings['days'] - 20) if snapshots >= 2 and 0 < gap < GIB // 2 else None
+            since = START + timedelta(days=settings['days'] - 23) if snapshots >= 2 and 0 < gap <= GIB else None
             append_events(spark, snapshots, since)
             snapshots += 1
             size = data_bytes()
